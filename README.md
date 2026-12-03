@@ -8,7 +8,7 @@ Tara’s learning menu, duplicated from `ariamenu`, with independent Supabase da
 - Service: all 13 PDF pages in order, beginning with “As I wrap myself in the talit…”. Each Page button corresponds to the PDF page with that number.
 - English: Vaera, Exodus 6:2–9:35. Exodus 8:1–15 is transcribed from the supplied photos and highlighted yellow. Remaining text uses the matching JPS edition, checked against the photos; Sefaria fills cropped text. Footnotes are omitted.
 - Homework and service recordings retain the original menu’s behavior and use Tara’s separate tables.
-- Haftorah: Ezekiel 28:25–26 and 29:1, with vowel points and without t’amim. Use **Edit highlights** and the teacher passcode to record phrases for hover and verse playback.
+- Haftorah: Ezekiel 28:25–26 and 29:1, with vowel points and without t’amim. Hover over highlights or select a verse number to hear saved recordings.
 - Elohai retains the original menu’s link. The Zoom link is removed.
 
 ## Run
