@@ -11,8 +11,9 @@ const SUPABASE_KEY = 'sb_publishable_JOUqLZDnfGu_yCa6k6FVDQ_AYwpr72i';
 const HIGHLIGHT_TABLE = 'tara_torah_highlight_groups_v1';
 const RECORDING_TABLE = 'tara_torah_group_recordings_v1';
 const RECORDING_BUCKET = 'tara-torah-group-recordings-v1';
-// Keep the existing storage key so expanding the passage preserves saved groups.
-const PASSAGE_KEY = 'exodus-8-1-15';
+// Keep the original Torah key so its saved groups continue to load.
+const PASSAGE_KEY = passage.dataset.passageKey || 'exodus-8-1-15';
+const isHaftarah = PASSAGE_KEY === 'ezekiel-28-25-29-1';
 const PHRASE_PAUSE_SECONDS = 0.35;
 const EDITOR_ID = 'bdfe3c81-3e96-4928-aa91-dc4ebabb7e87';
 const EDITOR_EMAIL = 'esemmoc@gmail.com';
@@ -41,14 +42,14 @@ const FALLBACK_VERSES = [
 const audioByVerse = new Map();
 let activeVerse = null;
 let activePlaylist = null;
-let sourceVerses = FALLBACK_VERSES;
+let sourceVerses = isHaftarah ? [] : FALLBACK_VERSES.map(he => ({ he }));
 let scriptMode = false;
 let audioEnabled = true;
 let editorClient;
 let editingGroups = false;
 let editingHighlight = false;
 let openingMicrophone = false;
-const HIGHLIGHT_STORAGE_KEY = 'tara-torah-highlights-v1';
+const HIGHLIGHT_STORAGE_KEY = isHaftarah ? 'tara-haftarah-highlights-v1' : 'tara-torah-highlights-v1';
 let highlights = loadHighlights();
 let highlightsReady = false;
 const recordings = new Map();
@@ -363,39 +364,44 @@ function updateDisplay() {
   editGroups.textContent = editingGroups ? 'Done editing' : 'Edit highlights';
   editGroups.disabled = scriptMode;
   editorHelp.hidden = !editingGroups || scriptMode;
-  scriptToggle.classList.toggle('active', scriptMode);
-  scriptToggle.setAttribute('aria-pressed', String(scriptMode));
+  scriptToggle?.classList.toggle('active', scriptMode);
+  scriptToggle?.setAttribute('aria-pressed', String(scriptMode));
   audioToggle.disabled = scriptMode;
   renderVerses(sourceVerses);
 }
 
-function renderVerses(texts) {
+function renderVerses(verses) {
   passage.replaceChildren();
-  texts.forEach((text, index) => {
+  verses.forEach(({ chapter, verse, he }, index) => {
     const number = index + 1;
-    if (ALIYAH_HEADINGS.has(number)) {
+    const headingText = chapter
+      ? chapter !== verses[index - 1]?.chapter && `Ezekiel ${chapter}`
+      : ALIYAH_HEADINGS.get(number);
+    if (headingText) {
       const heading = document.createElement('h2');
       heading.className = 'aliyah-heading';
-      heading.textContent = ALIYAH_HEADINGS.get(number);
+      heading.textContent = headingText;
       passage.append(heading);
     }
     const row = document.createElement('div');
     row.className = 'verse-row';
     row.dir = 'rtl';
+    const reference = chapter ? `${chapter}:${verse}` : String(number);
+    row.dataset.reference = reference;
 
     const button = document.createElement('button');
     button.className = 'verse-number';
     button.type = 'button';
-    button.textContent = number;
+    button.textContent = verse ?? number;
     button.dataset.verse = number;
-    button.setAttribute('aria-label', `Play all saved group recordings for verse ${number}`);
+    button.setAttribute('aria-label', `Play all saved group recordings for verse ${reference}`);
 
     const words = document.createElement('span');
     words.className = 'verse-line';
     words.lang = 'he';
     words.dataset.verse = number;
 
-    const displayedText = displayText(text);
+    const displayedText = displayText(he);
     const tokens = displayedText.trim().split(/\s+/);
     tokens.forEach((token, wordIndex) => {
       const word = document.createElement('span');
@@ -447,11 +453,18 @@ async function loadPointedText() {
     const response = await fetch('verses.json');
     if (!response.ok) throw new Error('Text request failed');
     const data = await response.json();
-    if (!Array.isArray(data.he) || data.he.length !== FALLBACK_VERSES.length) throw new Error('Unexpected passage');
-    sourceVerses = data.he.map(stripHtml);
+    if (isHaftarah) {
+      if (!Array.isArray(data) || data.length !== 3 || data.some(item => typeof item?.he !== 'string')) {
+        throw new Error('Unexpected Haftarah passage');
+      }
+      sourceVerses = data;
+    } else {
+      if (!Array.isArray(data.he) || data.he.length !== FALLBACK_VERSES.length) throw new Error('Unexpected Torah passage');
+      sourceVerses = data.he.map(he => ({ he: stripHtml(he) }));
+    }
     updateDisplay();
   } catch (error) {
-    // The unpointed passage is already visible when the text API is unavailable.
+    if (isHaftarah) status.textContent = 'The Haftarah could not be loaded. Please refresh to try again.';
   }
 }
 
@@ -472,7 +485,7 @@ function stopRecordedVerse(message = '') {
   activePlaylist.timers?.forEach(clearTimeout);
   activePlaylist.finishCurrent?.();
   activePlaylist.button.classList.remove('playing');
-  activePlaylist.button.textContent = activePlaylist.number;
+  activePlaylist.button.textContent = activePlaylist.buttonLabel;
   setPlayingGroup(null);
   activePlaylist = null;
   if (message) status.textContent = message;
@@ -523,8 +536,9 @@ async function prepareGroupAudio(group, audioContext) {
 async function playRecordedVerse(button) {
   if (window.passageRecordingBusy || activeRecorder || openingMicrophone || !audioEnabled) return;
   const number = Number(button.dataset.verse);
+  const reference = button.closest('.verse-row').dataset.reference;
   if (activePlaylist?.number === number) {
-    stopRecordedVerse(`Verse ${number} playback stopped.`);
+    stopRecordedVerse(`Verse ${reference} playback stopped.`);
     return;
   }
 
@@ -536,12 +550,12 @@ async function playRecordedVerse(button) {
     .sort((a, b) => a.start - b.start);
 
   if (!groups.length) {
-    status.textContent = `Verse ${number} has no saved group recordings.`;
+    status.textContent = `Verse ${reference} has no saved group recordings.`;
     return;
   }
 
   const token = Symbol('verse-playlist');
-  activePlaylist = { number, button, token, sources: [], timers: [], finishCurrent: null };
+  activePlaylist = { number, button, buttonLabel: button.textContent, token, sources: [], timers: [], finishCurrent: null };
   button.classList.add('playing');
   button.textContent = '■';
 
@@ -555,7 +569,7 @@ async function playRecordedVerse(button) {
       }
     }
     await playbackAudioContext.resume();
-    status.textContent = `Preparing verse ${number}…`;
+    status.textContent = `Preparing verse ${reference}…`;
     const prepared = await Promise.all(groups.map(group => prepareGroupAudio(group, playbackAudioContext)));
     if (activePlaylist?.token !== token) return;
 
@@ -571,7 +585,7 @@ async function playRecordedVerse(button) {
       activePlaylist.timers.push(setTimeout(() => {
         if (activePlaylist?.token !== token) return;
         setPlayingGroup(clip.group.id);
-        status.textContent = `Playing verse ${number}: group ${index + 1} of ${groups.length}.`;
+        status.textContent = `Playing verse ${reference}: group ${index + 1} of ${groups.length}.`;
       }, delay));
       if (index === prepared.length - 1) source.onended = activePlaylist.finishCurrent;
       startAt += clip.duration + PHRASE_PAUSE_SECONDS;
@@ -579,11 +593,11 @@ async function playRecordedVerse(button) {
     await finished;
 
     if (activePlaylist?.token === token) {
-      stopRecordedVerse(`Verse ${number} complete.`);
+      stopRecordedVerse(`Verse ${reference} complete.`);
     }
   } catch (error) {
     if (activePlaylist?.token === token) {
-      stopRecordedVerse(`A saved recording in verse ${number} could not be played.`);
+      stopRecordedVerse(`A saved recording in verse ${reference} could not be played.`);
     }
   }
 }
@@ -692,6 +706,7 @@ passage.addEventListener('mouseup', async event => {
   }
 
   const verse = Number(line.dataset.verse);
+  const reference = line.closest('.verse-row').dataset.reference;
   const indices = selectedWords.map(word => Number(word.dataset.word));
   const start = Math.min(...indices);
   const end = Math.max(...indices);
@@ -718,7 +733,7 @@ passage.addEventListener('mouseup', async event => {
       overlapping.forEach(item => recordings.delete(item.id));
       updateDisplay();
       await removeGroupAudio(paths);
-      status.textContent = `Cleared highlighting in verse ${verse}.`;
+      status.textContent = `Cleared highlighting in verse ${reference}.`;
       return;
     }
 
@@ -732,7 +747,7 @@ passage.addEventListener('mouseup', async event => {
     const [saved] = await response.json();
     highlights.push({ id: saved.id, verse, start, end, color: nextColor });
     updateDisplay();
-    status.textContent = `Highlighted and saved a word group in verse ${verse}.`;
+    status.textContent = `Highlighted and saved a word group in verse ${reference}.`;
   } catch (error) {
     status.textContent = 'The highlight could not be changed. Please try again.';
   } finally {
@@ -805,7 +820,7 @@ editorForm.addEventListener('submit', async event => {
   }
 });
 
-scriptToggle.addEventListener('click', () => {
+scriptToggle?.addEventListener('click', () => {
   if (activeRecorder || openingMicrophone || editingHighlight) return;
   editorForm.hidden = true;
   scriptMode = !scriptMode;

@@ -11,15 +11,27 @@
     <header class="page-header">
       <p class="eyebrow">יְחֶזְקֵאל · EZEKIEL</p>
       <h1>Chapter 28, verses 25–26<br>Chapter 29, verse 1</h1>
-      <div class="display-controls" aria-label="Display options">
-        <button class="display-toggle active" id="trope-toggle" type="button" aria-pressed="true">Trope</button>
-        <button class="display-toggle" id="script-toggle" type="button" aria-pressed="false">Script</button>
+      <div class="display-controls" aria-label="Audio options">
+        <label class="audio-toggle" for="audio-toggle">
+          <span>Audio</span>
+          <input id="audio-toggle" type="checkbox" checked>
+          <span class="audio-toggle-track" aria-hidden="true"></span>
+        </label>
+        <span class="display-controls-spacer" aria-hidden="true"></span>
+        <button class="display-toggle" id="edit-groups" type="button" aria-pressed="false">Edit highlights</button>
       </div>
+      <form id="group-editor-sign-in" hidden>
+        <label for="group-editor-passcode">Teacher passcode</label>
+        <input id="group-editor-passcode" type="password" autocomplete="current-password" required>
+        <button class="display-toggle" type="submit">Sign in</button>
+      </form>
+      <p id="group-editor-help" hidden>Select words within one verse, then use the record button beside the highlight. Select the full group again to remove its highlight and saved recording.</p>
     </header>
-    <section class="passage-card" id="passage" aria-label="Ezekiel 28:25–26 and 29:1"></section>
+    <section class="passage-card" id="passage" data-passage-key="ezekiel-28-25-29-1" aria-label="Ezekiel 28:25–26 and 29:1"></section>
+    <p>Hover over a highlighted group to hear it. Select a verse number to play its recordings in order.</p>
     <p class="status" id="status" role="status"></p>
     <p><a href="https://www.sefaria.org/Ezekiel.28.25-29.1?lang=bi" target="_blank" rel="noopener">Ezekiel · Hebrew text via Sefaria</a></p>
   </main>
-  <script src="app.js"></script>
+  <script src="../torah/app.js"></script>
 </body>
 </html>
