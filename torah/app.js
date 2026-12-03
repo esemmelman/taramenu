@@ -13,6 +13,7 @@ const RECORDING_TABLE = 'tara_torah_group_recordings_v1';
 const RECORDING_BUCKET = 'tara-torah-group-recordings-v1';
 // Keep the existing storage key so expanding the passage preserves saved groups.
 const PASSAGE_KEY = 'exodus-8-1-15';
+const PHRASE_PAUSE_SECONDS = 0.35;
 const EDITOR_ID = 'bdfe3c81-3e96-4928-aa91-dc4ebabb7e87';
 const EDITOR_EMAIL = 'esemmoc@gmail.com';
 
@@ -586,7 +587,7 @@ async function playRecordedVerse(button) {
         status.textContent = `Playing verse ${number}: group ${index + 1} of ${groups.length}.`;
       }, delay));
       if (index === prepared.length - 1) source.onended = activePlaylist.finishCurrent;
-      startAt += clip.duration;
+      startAt += clip.duration + PHRASE_PAUSE_SECONDS;
     });
     await finished;
 
