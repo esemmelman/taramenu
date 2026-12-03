@@ -25,13 +25,17 @@
         <input id="group-editor-passcode" type="password" autocomplete="current-password" required>
         <button class="display-toggle" type="submit">Sign in</button>
       </form>
-      <p id="group-editor-help" hidden>Select words within one verse, then use the record button beside the highlight. Select the full group again to remove its highlight and saved recording.</p>
+      <div id="group-editor-help" hidden>
+        <p>Select words within one verse. If they stay selected, use <strong>Highlight selection</strong>. Then use the red record button beside the highlight.</p>
+        <button class="display-toggle" id="highlight-selection" type="button">Highlight selection</button>
+        <p>Select the full group again to remove its highlight and saved recording.</p>
+      </div>
     </header>
     <section class="passage-card" id="passage" data-passage-key="ezekiel-28-25-29-1" aria-label="Ezekiel 28:25–26 and 29:1"></section>
     <p>Hover over a highlighted group to hear it. Select a verse number to play its recordings in order.</p>
     <p class="status" id="status" role="status"></p>
     <p><a href="https://www.sefaria.org/Ezekiel.28.25-29.1?lang=bi" target="_blank" rel="noopener">Ezekiel · Hebrew text via Sefaria</a></p>
   </main>
-  <script src="../torah/app.js"></script>
+  <script src="../torah/app.js?v=1.0.1"></script>
 </body>
 </html>

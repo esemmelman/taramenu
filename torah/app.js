@@ -6,6 +6,7 @@ const editGroups = document.querySelector('#edit-groups');
 const editorForm = document.querySelector('#group-editor-sign-in');
 const editorPasscode = document.querySelector('#group-editor-passcode');
 const editorHelp = document.querySelector('#group-editor-help');
+const highlightSelection = document.querySelector('#highlight-selection');
 const SUPABASE_URL = 'https://fgomaujsdblpzxhnnqrg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_JOUqLZDnfGu_yCa6k6FVDQ_AYwpr72i';
 const HIGHLIGHT_TABLE = 'tara_torah_highlight_groups_v1';
@@ -678,17 +679,19 @@ passage.addEventListener('mouseout', event => {
   stopHoveredGroup();
 });
 
-passage.addEventListener('mouseup', async event => {
+function selectedRange() {
+  const selection = window.getSelection();
+  if (selection && !selection.isCollapsed && selection.rangeCount) return selection.getRangeAt(0);
+}
+
+async function saveHighlight(range) {
   if (!editingGroups || scriptMode || editingHighlight || activeRecorder || openingMicrophone) return;
-  if (!event.target.closest('.verse-line') || event.target.closest('button')) return;
+  if (!range) return;
   if (!highlightsReady) {
     status.textContent = 'Please wait for saved highlights to finish loading.';
     return;
   }
   const selection = window.getSelection();
-  if (!selection || selection.isCollapsed || !selection.rangeCount) return;
-
-  const range = selection.getRangeAt(0);
   const selectedWords = [...passage.querySelectorAll('.verse-line .word')].filter(word => {
     try {
       return range.intersectsNode(word);
@@ -753,6 +756,27 @@ passage.addEventListener('mouseup', async event => {
   } finally {
     editingHighlight = false;
   }
+}
+
+passage.addEventListener('mouseup', event => {
+  if (event.target.closest('.verse-line') && !event.target.closest('button')) {
+    saveHighlight(selectedRange());
+  }
+});
+
+let pendingHighlightRange;
+highlightSelection?.addEventListener('pointerdown', () => {
+  pendingHighlightRange = selectedRange()?.cloneRange();
+});
+highlightSelection?.addEventListener('mousedown', event => event.preventDefault());
+highlightSelection?.addEventListener('click', () => {
+  const range = pendingHighlightRange || selectedRange();
+  pendingHighlightRange = null;
+  if (!range) {
+    status.textContent = 'Select words within one verse first.';
+    return;
+  }
+  saveHighlight(range);
 });
 
 async function groupEditorHeaders() {
