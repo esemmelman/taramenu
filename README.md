@@ -4,7 +4,7 @@ Tara’s learning menu, duplicated from `ariamenu`, with independent Supabase da
 
 - Timeline: October 26, 2026 through January 5, 2027, with weekly Monday columns and the January 5 endpoint. Uses the existing teacher editor account.
 - Timeline rows: Page 1–Page 13, followed by Torah Blessing · Before, Torah Blessing · After, Haftarah Blessing · Before, Haftarah Blessing · After, Aliyah 1–6, and Haftarah 1–3.
-- Torah: Exodus 8:1–18, divided into aliyot 1–3, 4–6, 7–9, 10–12, 13–15, and 16–18. Vowel-pointed Hebrew is shown without trope, with an optional script view. Use **Edit highlights** with the teacher passcode to record word groups for shared playback.
+- Torah: Exodus 8:1–18, divided into aliyot 1–3, 4–6, 7–9, 10–12, 13–15, and 16–18. Vowel-pointed Hebrew is shown without trope, with an optional script view. Hover over highlights or select a verse number to hear saved recordings.
 - Service: all 13 PDF pages in order, beginning with “As I wrap myself in the talit…”. Each Page button corresponds to the PDF page with that number.
 - English: Vaera, Exodus 6:2–9:35. Exodus 8:1–15 is transcribed from the supplied photos and highlighted yellow. Remaining text uses the matching JPS edition, checked against the photos; Sefaria fills cropped text. Footnotes are omitted.
 - Homework and service recordings retain the original menu’s behavior and use Tara’s separate tables.

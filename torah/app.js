@@ -320,7 +320,7 @@ function stopHoveredGroup() {
   if (!activePlaylist) setPlayingGroup(null);
 }
 
-function playGroupRecording(groupId, fromHover = false) {
+function playHoveredGroup(groupId) {
   if (window.passageRecordingBusy || activeRecorder || openingMicrophone || !audioEnabled) return;
   if (hoveredGroupId === groupId) return;
   stopRecordedVerse();
@@ -329,7 +329,7 @@ function playGroupRecording(groupId, fromHover = false) {
   if (!recording) return;
 
   const audio = new Audio(currentRecordingUrl(recording));
-  hoveredGroupId = fromHover ? groupId : null;
+  hoveredGroupId = groupId;
   hoveredGroupAudio = audio;
   setPlayingGroup(groupId);
   status.textContent = `Playing highlighted group ${groupId}.`;
@@ -421,31 +421,18 @@ function renderVerses(texts) {
         words.append(space);
       }
 
-      if (!scriptMode && highlight && wordIndex === highlight.end && (editingGroups || recordings.has(highlight.id))) {
+      if (editingGroups && !scriptMode && highlight && wordIndex === highlight.end) {
         const controls = document.createElement('span');
         controls.className = 'group-audio-controls';
 
-        if (editingGroups) {
-          const recordButton = document.createElement('button');
-          recordButton.type = 'button';
-          recordButton.className = 'group-audio-button record-group';
-          recordButton.dataset.groupId = highlight.id;
-          recordButton.textContent = '●';
-          recordButton.setAttribute('aria-label', `${recordings.has(highlight.id) ? 'Re-record' : 'Record'} highlighted group ${highlight.id}`);
-          recordButton.title = recordings.has(highlight.id) ? 'Re-record this group' : 'Record this group';
-          controls.append(recordButton);
-        }
-
-        if (recordings.has(highlight.id)) {
-          const playButton = document.createElement('button');
-          playButton.type = 'button';
-          playButton.className = 'group-audio-button play-group';
-          playButton.dataset.groupId = highlight.id;
-          playButton.textContent = '▶';
-          playButton.setAttribute('aria-label', `Play recording for highlighted group ${highlight.id}`);
-          playButton.title = 'Play saved recording';
-          controls.append(playButton);
-        }
+        const recordButton = document.createElement('button');
+        recordButton.type = 'button';
+        recordButton.className = 'group-audio-button record-group';
+        recordButton.dataset.groupId = highlight.id;
+        recordButton.textContent = '●';
+        recordButton.setAttribute('aria-label', `${recordings.has(highlight.id) ? 'Re-record' : 'Record'} highlighted group ${highlight.id}`);
+        recordButton.title = recordings.has(highlight.id) ? 'Re-record this group' : 'Record this group';
+        controls.append(recordButton);
         words.append(controls);
       }
     });
@@ -658,11 +645,6 @@ passage.addEventListener('click', event => {
     toggleGroupRecording(recordButton);
     return;
   }
-  const playButton = event.target.closest('.play-group');
-  if (playButton) {
-    playGroupRecording(Number(playButton.dataset.groupId));
-    return;
-  }
   const button = event.target.closest('.verse-number');
   if (button && audioEnabled) playRecordedVerse(button);
 });
@@ -671,7 +653,7 @@ passage.addEventListener('mouseover', event => {
   if (editingGroups) return;
   const target = event.target.closest('.word[data-group-id], .word-space[data-group-id]');
   if (!target || !passage.contains(target)) return;
-  playGroupRecording(Number(target.dataset.groupId), true);
+  playHoveredGroup(Number(target.dataset.groupId));
 });
 
 passage.addEventListener('mouseout', event => {
