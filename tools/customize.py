@@ -117,7 +117,7 @@ for file in ['app.js', 'index.html', 'recordings.js', 'recording.html', 'recordi
     s = s.replace('Exodus(?:\\\\.| )14', 'Exodus(?:\\\\.| )8')
     if file == 'app.js':
         s = re.sub(r'const FALLBACK_VERSES = \[.*?\n\];', 'const FALLBACK_VERSES = ' + json.dumps(hebrew, ensure_ascii=False, indent=2) + ';', s, flags=re.S)
-        s = re.sub(r'const ALIYAH_HEADINGS = new Map\(\[.*?\n\]\);', "const ALIYAH_HEADINGS = new Map([[1, 'Aliyah 1 · 1–3'], [4, 'Aliyah 2 · 4–5'], [6, 'Aliyah 3 · 6–8'], [9, 'Aliyah 4 · 9–11'], [12, 'Aliyah 5 · 12–13'], [14, 'Aliyah 6 · 14–15']]);", s, flags=re.S)
+        s = re.sub(r'const ALIYAH_HEADINGS = new Map\(\[.*?\n\]\);', "const ALIYAH_HEADINGS = new Map([[1, 'Aliyah 1 · 1–3'], [4, 'Aliyah 2 · 4–6'], [7, 'Aliyah 3 · 7–9'], [10, 'Aliyah 4 · 10–12'], [13, 'Aliyah 5 · 13–15']]);", s, flags=re.S)
         # The cached pointed Hebrew keeps script and trope working without a network request.
         s = s.replace("fetch('https://www.sefaria.org/api/texts/Exodus.8.1-15?context=0')", "fetch('verses.json')")
     write('torah/' + file, s)

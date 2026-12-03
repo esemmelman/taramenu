@@ -46,7 +46,7 @@ let activeRecorder = null;
 let playbackAudioContext = null;
 let hoveredGroupAudio = null;
 let hoveredGroupId = null;
-const ALIYAH_HEADINGS = new Map([[1, 'Aliyah 1 · 1–3'], [4, 'Aliyah 2 · 4–5'], [6, 'Aliyah 3 · 6–8'], [9, 'Aliyah 4 · 9–11'], [12, 'Aliyah 5 · 12–13'], [14, 'Aliyah 6 · 14–15']]);
+const ALIYAH_HEADINGS = new Map([[1, 'Aliyah 1 · 1–3'], [4, 'Aliyah 2 · 4–6'], [7, 'Aliyah 3 · 7–9'], [10, 'Aliyah 4 · 10–12'], [13, 'Aliyah 5 · 13–15']]);
 
 function findRecording(value, verseNumber) {
   const candidates = [];

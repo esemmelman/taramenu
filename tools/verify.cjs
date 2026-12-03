@@ -11,7 +11,13 @@ const fs = require('node:fs');
   await page.goto(base);
   const torah = page.frameLocator('#page-frame');
   await torah.locator('.aliyah-heading').last().waitFor();
-  assert.equal(await torah.locator('.aliyah-heading').count(), 6);
+  assert.deepEqual(await torah.locator('.aliyah-heading').allTextContents(), [
+    'Aliyah 1 · 1–3',
+    'Aliyah 2 · 4–6',
+    'Aliyah 3 · 7–9',
+    'Aliyah 4 · 10–12',
+    'Aliyah 5 · 13–15'
+  ]);
   assert.equal(await torah.locator('.verse-row').count(), 15);
   assert.deepEqual(await torah.locator('.verse-row .verse-number').allTextContents(), Array.from({length:15},(_,i)=>String(i+1)));
   await torah.locator('#script-toggle').click();
@@ -67,6 +73,6 @@ const fs = require('node:fs');
   await page.locator('#homework-editor').evaluate((el, original)=>{el.innerHTML=original;el.dispatchEvent(new Event('input'));},original);
   await page.waitForFunction(()=>document.querySelector('#sync-status').textContent==='Saved and synced');
   assert.deepEqual(errors,[]);
-  console.log('PASS: 6 aliyot, 15 Hebrew verses, 13 service pages, 121 English verses, 15 yellow highlights, timeline boundaries and view-only cells, homework save/reload/restore; no JavaScript errors.');
+  console.log('PASS: 5 aliyot, 15 Hebrew verses, 13 service pages, 121 English verses, 15 yellow highlights, timeline boundaries and view-only cells, homework save/reload/restore; no JavaScript errors.');
   await browser.close();
 })().catch(error=>{console.error(error);process.exit(1);});
