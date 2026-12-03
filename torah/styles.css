@@ -102,6 +102,36 @@ h1 { margin: 0 0 18px; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 400; }
 
 .display-toggle:focus-visible { outline: 3px solid rgba(54,90,71,.4); outline-offset: 3px; }
 
+.page.torah-page { padding-top: 0; }
+
+.torah-page .page-header {
+  margin-top: 0;
+  margin-bottom: 12px;
+  padding-top: 12px;
+  padding-bottom: 10px;
+  text-align: left;
+}
+
+.torah-page .eyebrow { margin-bottom: 4px; }
+
+.chapter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.chapter-header h1 { margin: 0; }
+
+.chapter-header .display-controls {
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  padding-bottom: 0;
+}
+
+.chapter-header .display-toggle { min-width: auto; }
+
 .passage-card {
   position: relative;
   display: block;
@@ -123,6 +153,9 @@ h1 { margin: 0 0 18px; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 400; }
 }
 .passage-card::before { left: 22px; }
 .passage-card::after { right: 22px; }
+
+.torah-page .passage-card { padding-top: clamp(28px, 4vw, 42px); }
+.torah-page .passage-card::before, .torah-page .passage-card::after { top: 9px; }
 
 .aliyah-heading {
   margin: 1.65em 0 .45em;

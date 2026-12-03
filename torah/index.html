@@ -11,25 +11,26 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <main class="page">
+  <main class="page torah-page">
     <header class="page-header">
       <p class="eyebrow">שְׁמוֹת · EXODUS</p>
-      <h1>Chapter 8, verses 1–18</h1>
+      <div class="chapter-header">
+        <h1>Chapter 8, verses 1–18</h1>
+        <div class="display-controls" aria-label="Display and audio options">
+          <label class="audio-toggle" for="audio-toggle">
+            <span>Audio</span>
+            <input id="audio-toggle" type="checkbox" checked>
+            <span class="audio-toggle-track" aria-hidden="true"></span>
+          </label>
+          <button class="display-toggle" id="edit-groups" type="button" aria-pressed="false" hidden>Edit highlights</button>
+          <button class="display-toggle" id="script-toggle" type="button" aria-pressed="false">Script</button>
+        </div>
+      </div>
       <div class="record-controls" hidden>
         <button id="record-button" type="button" aria-pressed="false" disabled>Record</button>
         <p id="record-status" role="status"></p>
       </div>
 
-      <div class="display-controls" aria-label="Display and audio options">
-        <label class="audio-toggle" for="audio-toggle">
-          <span>Audio</span>
-          <input id="audio-toggle" type="checkbox" checked>
-          <span class="audio-toggle-track" aria-hidden="true"></span>
-        </label>
-        <span class="display-controls-spacer" aria-hidden="true"></span>
-        <button class="display-toggle" id="edit-groups" type="button" aria-pressed="false" hidden>Edit highlights</button>
-        <button class="display-toggle" id="script-toggle" type="button" aria-pressed="false">Script</button>
-      </div>
       <form id="group-editor-sign-in" hidden>
         <label for="group-editor-passcode">Teacher passcode</label>
         <input id="group-editor-passcode" type="password" autocomplete="current-password" required>
