@@ -4,7 +4,7 @@ Tara’s learning menu, duplicated from `ariamenu`, with independent Supabase da
 
 - Timeline: October 26, 2026 through January 5, 2027, with weekly Monday columns and the January 5 endpoint. Uses the existing teacher editor account.
 - Timeline rows: Page 1–Page 13, followed by Torah Blessing · Before, Torah Blessing · After, Haftarah Blessing · Before, Haftarah Blessing · After, Aliyah 1–6, and Haftarah 1–3.
-- Torah: Exodus 8:1–15, divided into aliyot 1–3, 4–6, 7–9, 10–12, and 13–15. Includes cached Hebrew, trope and script controls.
+- Torah: Exodus 8:1–15, divided into aliyot 1–3, 4–6, 7–9, 10–12, and 13–15. Vowel-pointed Hebrew is shown without trope, with an optional script view. Use **Edit highlights** with the teacher passcode to record word groups for shared playback.
 - Service: all 13 PDF pages in order, beginning with “As I wrap myself in the talit…”. Each Page button corresponds to the PDF page with that number.
 - English: Vaera, Exodus 6:2–9:35. Exodus 8:1–15 is transcribed from the supplied photos and highlighted yellow. Remaining text uses the matching JPS edition, checked against the photos; Sefaria fills cropped text. Footnotes are omitted.
 - Homework and service recordings retain the original menu’s behavior and use Tara’s separate tables.
@@ -27,7 +27,7 @@ The build writes to `timeline/`, which is committed for GitHub Pages. Frontend d
 
 ## Data
 
-`supabase/tara_setup.sql` records the applied schema setup. All Tara tables have RLS enabled. Progress is publicly readable and writable only by the existing teacher account. Homework follows the original shared-edit model. Individual recording access uses the original per-recording UUID capability model.
+`supabase/tara_setup.sql` records the initial schema setup. `supabase/tara_torah_group_editor.sql` adds teacher access for editing Torah word groups and recording their audio. All Tara tables have RLS enabled. Progress is publicly readable and writable only by the existing teacher account. Homework follows the original shared-edit model. Individual recording access uses the original per-recording UUID capability model.
 
 ## Sources and verification
 

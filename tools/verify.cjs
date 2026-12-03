@@ -19,6 +19,8 @@ const fs = require('node:fs');
     'Aliyah 5 · 13–15'
   ]);
   assert.equal(await torah.locator('.verse-row').count(), 15);
+  assert.equal(await torah.locator('#trope-toggle').count(), 0);
+  assert(!/[\u0591-\u05AF]/u.test((await torah.locator('.verse-line').allTextContents()).join('')));
   assert.deepEqual(await torah.locator('.verse-row .verse-number').allTextContents(), Array.from({length:15},(_,i)=>String(i+1)));
   await torah.locator('#script-toggle').click();
   assert(await torah.locator('body').evaluate(el=>el.classList.contains('script-mode')));

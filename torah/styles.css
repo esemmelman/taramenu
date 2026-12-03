@@ -76,6 +76,7 @@ h1 { margin: 0 0 18px; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 400; }
 
 .display-controls {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 10px;
   margin: 0;
@@ -176,7 +177,7 @@ h1 { margin: 0 0 18px; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 400; }
 .word-space.audio-active { font-weight: 700; }
 
 .group-audio-controls {
-  display: none;
+  display: inline-flex;
   direction: ltr;
   gap: 3px;
   margin: 0 .2em;
@@ -185,8 +186,8 @@ h1 { margin: 0 0 18px; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 400; }
 
 .group-audio-button {
   display: inline-grid;
-  width: 2em;
-  height: 2em;
+  width: 24px;
+  height: 24px;
   place-items: center;
   border: 1px solid #cab98f;
   border-radius: 999px;
@@ -194,15 +195,13 @@ h1 { margin: 0 0 18px; font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 400; }
   color: var(--green);
   background: #fffaf0;
   cursor: pointer;
-  font: 600 .34em/1 Arial, sans-serif;
+  font: 600 .75rem/1 Arial, sans-serif;
 }
 
 .group-audio-button:hover { color: white; background: var(--green); border-color: var(--green); }
 .group-audio-button.record-group { color: #a43f32; }
-.group-audio-button.recording { color: white; background: #a43f32; border-color: #a43f32; animation: recording-pulse 1.2s infinite; }
+.group-audio-button.recording { color: white; background: #a43f32; border-color: #a43f32; }
 .group-audio-button:disabled { opacity: .55; cursor: wait; }
-
-@keyframes recording-pulse { 50% { transform: scale(.88); opacity: .75; } }
 
 .script-mode .verse-row {
   font-family: "Stam Ashkenaz CLM", "Taamey Frank CLM", "Frank Ruhl Libre", serif;

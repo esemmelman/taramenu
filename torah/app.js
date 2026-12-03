@@ -1,17 +1,20 @@
 const passage = document.querySelector('#passage');
 const status = document.querySelector('#status');
-const tropeToggle = document.querySelector('#trope-toggle');
 const scriptToggle = document.querySelector('#script-toggle');
 const audioToggle = document.querySelector('#audio-toggle');
+const editGroups = document.querySelector('#edit-groups');
+const editorForm = document.querySelector('#group-editor-sign-in');
+const editorPasscode = document.querySelector('#group-editor-passcode');
+const editorHelp = document.querySelector('#group-editor-help');
 const SUPABASE_URL = 'https://fgomaujsdblpzxhnnqrg.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_JOUqLZDnfGu_yCa6k6FVDQ_AYwpr72i';
-const SUPABASE_STORAGE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZnb21hdWpzZGJscHp4aG5ucXJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNjM3MjYsImV4cCI6MjA5OTgzOTcyNn0.1iMPI_7F_8ioNVnuThxqAKfMfD7G4NbyXilXZEERScw';
 const HIGHLIGHT_TABLE = 'tara_torah_highlight_groups_v1';
 const RECORDING_TABLE = 'tara_torah_group_recordings_v1';
 const RECORDING_BUCKET = 'tara-torah-group-recordings-v1';
 // Keep the existing storage key so expanding the passage preserves saved groups.
 const PASSAGE_KEY = 'exodus-8-1-15';
-const GROUP_EDITING_ENABLED = false;
+const EDITOR_ID = 'bdfe3c81-3e96-4928-aa91-dc4ebabb7e87';
+const EDITOR_EMAIL = 'esemmoc@gmail.com';
 
 const FALLBACK_VERSES = [
   "וַיֹּ֣אמֶר יְהֹוָה֮ אֶל־מֹשֶׁה֒ אֱמֹ֣ר אֶֽל־אַהֲרֹ֗ן נְטֵ֤ה אֶת־יָדְךָ֙ בְּמַטֶּ֔ךָ עַ֨ל־הַנְּהָרֹ֔ת עַל־הַיְאֹרִ֖ים וְעַל־הָאֲגַמִּ֑ים וְהַ֥עַל אֶת־הַֽצְפַרְדְּעִ֖ים עַל־אֶ֥רֶץ מִצְרָֽיִם׃",
@@ -35,9 +38,12 @@ const audioByVerse = new Map();
 let activeVerse = null;
 let activePlaylist = null;
 let sourceVerses = FALLBACK_VERSES;
-let showTrope = true;
 let scriptMode = false;
 let audioEnabled = true;
+let editorClient;
+let editingGroups = false;
+let editingHighlight = false;
+let openingMicrophone = false;
 const HIGHLIGHT_STORAGE_KEY = 'tara-torah-highlights-v1';
 let highlights = loadHighlights();
 let highlightsReady = false;
@@ -100,10 +106,10 @@ function highlightForWord(verse, wordIndex) {
   return highlights.find(item => item.verse === verse && wordIndex >= item.start && wordIndex <= item.end);
 }
 
-async function loadRemoteHighlights() {
+async function loadRemoteHighlights(editorHeaders) {
   const locallySaved = loadHighlights();
   try {
-    if (locallySaved.length) {
+    if (editorHeaders && locallySaved.length) {
       const migrationRows = locallySaved.map(item => ({
         passage_key: PASSAGE_KEY,
         verse: item.verse,
@@ -113,7 +119,7 @@ async function loadRemoteHighlights() {
       }));
       const migrationResponse = await fetch(`${SUPABASE_URL}/rest/v1/${HIGHLIGHT_TABLE}?on_conflict=passage_key,verse,start_word,end_word`, {
         method: 'POST',
-        headers: supabaseHeaders({ Prefer: 'resolution=ignore-duplicates' }),
+        headers: { ...editorHeaders, Prefer: 'resolution=ignore-duplicates' },
         body: JSON.stringify(migrationRows)
       });
       if (!migrationResponse.ok) throw new Error('Local highlight migration failed');
@@ -131,11 +137,13 @@ async function loadRemoteHighlights() {
       end: item.end_word,
       color: item.color
     }));
-    highlightsReady = true;
     await loadRecordings();
+    highlightsReady = true;
     updateDisplay();
+    return true;
   } catch (error) {
     status.textContent = 'Saved highlights could not be loaded. You can still read the passage.';
+    return false;
   }
 }
 
@@ -168,15 +176,16 @@ function recordingExtension(mimeType) {
 }
 
 async function uploadRecording(groupId, blob) {
+  if (!blob.size) throw new Error('No audio was recorded');
+  const headers = await groupEditorHeaders();
   const mimeType = blob.type.split(';')[0] || 'audio/webm';
-  const objectPath = `groups/${groupId}.${recordingExtension(mimeType)}`;
+  const previousRecording = recordings.get(groupId);
+  const objectPath = `groups/${groupId}-${crypto.randomUUID()}.${recordingExtension(mimeType)}`;
   const uploadResponse = await fetch(`${SUPABASE_URL}/storage/v1/object/${RECORDING_BUCKET}/${objectPath}`, {
     method: 'POST',
     headers: {
-      apikey: SUPABASE_STORAGE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_STORAGE_ANON_KEY}`,
-      'Content-Type': mimeType,
-      'x-upsert': 'true'
+      ...headers,
+      'Content-Type': mimeType
     },
     body: blob
   });
@@ -184,7 +193,7 @@ async function uploadRecording(groupId, blob) {
 
   const metadataResponse = await fetch(`${SUPABASE_URL}/rest/v1/${RECORDING_TABLE}?on_conflict=highlight_group_id`, {
     method: 'POST',
-    headers: supabaseHeaders({ Prefer: 'resolution=merge-duplicates,return=representation' }),
+    headers: { ...headers, Prefer: 'resolution=merge-duplicates,return=representation' },
     body: JSON.stringify({
       highlight_group_id: groupId,
       object_path: objectPath,
@@ -196,9 +205,21 @@ async function uploadRecording(groupId, blob) {
   if (!metadataResponse.ok) throw new Error('Recording metadata save failed');
   const [saved] = await metadataResponse.json();
   recordings.set(groupId, saved);
+  if (previousRecording) await removeGroupAudio([previousRecording.object_path]);
+}
+
+async function removeGroupAudio(paths) {
+  if (paths.length) {
+    try {
+      await editorClient.storage.from(RECORDING_BUCKET).remove(paths);
+    } catch (error) {
+      // Playback uses the saved metadata even if storage cleanup is unavailable.
+    }
+  }
 }
 
 async function toggleGroupRecording(button) {
+  if (openingMicrophone || !editingGroups) return;
   if (window.passageRecordingBusy) {
     status.textContent = 'Stop the passage recording before recording a group.';
     return;
@@ -213,7 +234,7 @@ async function toggleGroupRecording(button) {
       status.textContent = 'Stop the current recording before starting another group.';
       return;
     }
-    activeRecorder.recorder.stop();
+    if (activeRecorder.recorder.state !== 'inactive') activeRecorder.recorder.stop();
     return;
   }
 
@@ -222,8 +243,12 @@ async function toggleGroupRecording(button) {
     return;
   }
 
+  if (editingHighlight) return;
+  openingMicrophone = true;
+  stopHoveredGroup();
+  stopRecordedVerse();
+  let stream;
   try {
-    let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: {
@@ -267,32 +292,18 @@ async function toggleGroupRecording(button) {
         updateDisplay();
       }
     };
-    activeRecorder = { groupId, recorder };
     recorder.start(1000);
+    activeRecorder = { groupId, recorder };
     button.classList.add('recording');
     button.textContent = '■';
     button.setAttribute('aria-label', `Stop recording group ${groupId}`);
     status.textContent = `Recording group ${groupId} in high quality. Select stop when finished.`;
   } catch (error) {
+    stream?.getTracks().forEach(track => track.stop());
     status.textContent = 'Microphone access is required to record this group.';
+  } finally {
+    openingMicrophone = false;
   }
-}
-
-function playGroupRecording(button) {
-  if (window.passageRecordingBusy || !audioEnabled) return;
-  stopRecordedVerse();
-  const groupId = Number(button.dataset.groupId);
-  const recording = recordings.get(groupId);
-  if (!recording) return;
-  const audio = new Audio(`${recordingUrl(recording.object_path)}?v=${Date.now()}`);
-  button.disabled = true;
-  audio.onended = () => { button.disabled = false; };
-  audio.onerror = () => {
-    button.disabled = false;
-    status.textContent = 'The saved group recording could not be played.';
-  };
-  audio.play();
-  status.textContent = `Playing recording for group ${groupId}.`;
 }
 
 function stopHoveredGroup() {
@@ -305,8 +316,8 @@ function stopHoveredGroup() {
   if (!activePlaylist) setPlayingGroup(null);
 }
 
-function playHoveredGroup(groupId) {
-  if (window.passageRecordingBusy || !audioEnabled) return;
+function playGroupRecording(groupId, fromHover = false) {
+  if (window.passageRecordingBusy || activeRecorder || openingMicrophone || !audioEnabled) return;
   if (hoveredGroupId === groupId) return;
   stopRecordedVerse();
   stopHoveredGroup();
@@ -314,7 +325,7 @@ function playHoveredGroup(groupId) {
   if (!recording) return;
 
   const audio = new Audio(currentRecordingUrl(recording));
-  hoveredGroupId = groupId;
+  hoveredGroupId = fromHover ? groupId : null;
   hoveredGroupAudio = audio;
   setPlayingGroup(groupId);
   status.textContent = `Playing highlighted group ${groupId}.`;
@@ -337,15 +348,17 @@ function playHoveredGroup(groupId) {
 
 function displayText(text) {
   if (scriptMode) return text.normalize('NFD').replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, '');
-  if (!showTrope) return text.replace(/[\u0591-\u05AF]/g, '');
-  return text;
+  return text.replace(/[\u0591-\u05AF]/g, '');
 }
 
 function updateDisplay() {
   if (scriptMode && audioEnabled) setAudioEnabled(false);
   document.body.classList.toggle('script-mode', scriptMode);
-  tropeToggle.classList.toggle('active', showTrope);
-  tropeToggle.setAttribute('aria-pressed', String(showTrope));
+  editGroups.classList.toggle('active', editingGroups);
+  editGroups.setAttribute('aria-pressed', String(editingGroups));
+  editGroups.textContent = editingGroups ? 'Done editing' : 'Edit highlights';
+  editGroups.disabled = scriptMode;
+  editorHelp.hidden = !editingGroups || scriptMode;
   scriptToggle.classList.toggle('active', scriptMode);
   scriptToggle.setAttribute('aria-pressed', String(scriptMode));
   audioToggle.disabled = scriptMode;
@@ -404,18 +417,20 @@ function renderVerses(texts) {
         words.append(space);
       }
 
-      if (GROUP_EDITING_ENABLED && !scriptMode && highlight && wordIndex === highlight.end) {
+      if (!scriptMode && highlight && wordIndex === highlight.end && (editingGroups || recordings.has(highlight.id))) {
         const controls = document.createElement('span');
         controls.className = 'group-audio-controls';
 
-        const recordButton = document.createElement('button');
-        recordButton.type = 'button';
-        recordButton.className = 'group-audio-button record-group';
-        recordButton.dataset.groupId = highlight.id;
-        recordButton.textContent = '●';
-        recordButton.setAttribute('aria-label', `${recordings.has(highlight.id) ? 'Re-record' : 'Record'} highlighted group ${highlight.id}`);
-        recordButton.title = recordings.has(highlight.id) ? 'Re-record this group' : 'Record this group';
-        controls.append(recordButton);
+        if (editingGroups) {
+          const recordButton = document.createElement('button');
+          recordButton.type = 'button';
+          recordButton.className = 'group-audio-button record-group';
+          recordButton.dataset.groupId = highlight.id;
+          recordButton.textContent = '●';
+          recordButton.setAttribute('aria-label', `${recordings.has(highlight.id) ? 'Re-record' : 'Record'} highlighted group ${highlight.id}`);
+          recordButton.title = recordings.has(highlight.id) ? 'Re-record this group' : 'Record this group';
+          controls.append(recordButton);
+        }
 
         if (recordings.has(highlight.id)) {
           const playButton = document.createElement('button');
@@ -515,7 +530,7 @@ async function prepareGroupAudio(group, audioContext) {
 }
 
 async function playRecordedVerse(button) {
-  if (window.passageRecordingBusy || !audioEnabled) return;
+  if (window.passageRecordingBusy || activeRecorder || openingMicrophone || !audioEnabled) return;
   const number = Number(button.dataset.verse);
   if (activePlaylist?.number === number) {
     stopRecordedVerse(`Verse ${number} playback stopped.`);
@@ -641,7 +656,7 @@ passage.addEventListener('click', event => {
   }
   const playButton = event.target.closest('.play-group');
   if (playButton) {
-    playGroupRecording(playButton);
+    playGroupRecording(Number(playButton.dataset.groupId));
     return;
   }
   const button = event.target.closest('.verse-number');
@@ -649,9 +664,10 @@ passage.addEventListener('click', event => {
 });
 
 passage.addEventListener('mouseover', event => {
+  if (editingGroups) return;
   const target = event.target.closest('.word[data-group-id], .word-space[data-group-id]');
   if (!target || !passage.contains(target)) return;
-  playHoveredGroup(Number(target.dataset.groupId));
+  playGroupRecording(Number(target.dataset.groupId), true);
 });
 
 passage.addEventListener('mouseout', event => {
@@ -662,9 +678,9 @@ passage.addEventListener('mouseout', event => {
   stopHoveredGroup();
 });
 
-passage.addEventListener('mouseup', async () => {
-  if (!GROUP_EDITING_ENABLED) return;
-  if (scriptMode) return;
+passage.addEventListener('mouseup', async event => {
+  if (!editingGroups || scriptMode || editingHighlight || activeRecorder || openingMicrophone) return;
+  if (!event.target.closest('.verse-line') || event.target.closest('button')) return;
   if (!highlightsReady) {
     status.textContent = 'Please wait for saved highlights to finish loading.';
     return;
@@ -695,48 +711,117 @@ passage.addEventListener('mouseup', async () => {
   const end = Math.max(...indices);
   const overlapping = highlights.filter(item => item.verse === verse && item.start <= end && item.end >= start);
 
-  if (overlapping.length) {
-    try {
+  if (overlapping.some(item => item.start !== start || item.end !== end)) {
+    selection.removeAllRanges();
+    status.textContent = 'Select the full highlighted group to clear it.';
+    return;
+  }
+  editingHighlight = true;
+  selection.removeAllRanges();
+  try {
+    const headers = await groupEditorHeaders();
+    if (overlapping.length) {
       const ids = overlapping.map(item => item.id).filter(Boolean).join(',');
       const response = await fetch(`${SUPABASE_URL}/rest/v1/${HIGHLIGHT_TABLE}?id=in.(${ids})`, {
         method: 'DELETE',
-        headers: supabaseHeaders()
+        headers
       });
       if (!response.ok) throw new Error('Delete failed');
       highlights = highlights.filter(item => !overlapping.includes(item));
-      selection.removeAllRanges();
+      const paths = overlapping.map(item => recordings.get(item.id)?.object_path).filter(Boolean);
+      overlapping.forEach(item => recordings.delete(item.id));
       updateDisplay();
+      await removeGroupAudio(paths);
       status.textContent = `Cleared highlighting in verse ${verse}.`;
-    } catch (error) {
-      status.textContent = 'The highlight could not be cleared. Please try again.';
+      return;
     }
-    return;
-  }
 
-  const nextColor = highlights.length ? (highlights.at(-1).color % 2) + 1 : 1;
-  try {
+    const nextColor = highlights.length ? (highlights.at(-1).color % 2) + 1 : 1;
     const response = await fetch(`${SUPABASE_URL}/rest/v1/${HIGHLIGHT_TABLE}`, {
       method: 'POST',
-      headers: supabaseHeaders({ Prefer: 'return=representation' }),
+      headers: { ...headers, Prefer: 'return=representation' },
       body: JSON.stringify({ passage_key: PASSAGE_KEY, verse, start_word: start, end_word: end, color: nextColor })
     });
     if (!response.ok) throw new Error('Save failed');
     const [saved] = await response.json();
     highlights.push({ id: saved.id, verse, start, end, color: nextColor });
-    selection.removeAllRanges();
     updateDisplay();
     status.textContent = `Highlighted and saved a word group in verse ${verse}.`;
   } catch (error) {
-    status.textContent = 'The highlight could not be saved. Please try again.';
+    status.textContent = 'The highlight could not be changed. Please try again.';
+  } finally {
+    editingHighlight = false;
   }
 });
 
-tropeToggle.addEventListener('click', () => {
-  showTrope = !showTrope;
+async function groupEditorHeaders() {
+  const { data: { session } } = await editorClient.auth.getSession();
+  if (session?.user.id !== EDITOR_ID) throw new Error('Teacher sign-in required');
+  return supabaseHeaders({ Authorization: `Bearer ${session.access_token}` });
+}
+
+async function startGroupEditing() {
+  editorForm.hidden = true;
+  stopHoveredGroup();
+  stopRecordedVerse();
+  if (!await loadRemoteHighlights(await groupEditorHeaders())) return;
+  editingGroups = true;
   updateDisplay();
+}
+
+editGroups.addEventListener('click', async () => {
+  if (activeRecorder || openingMicrophone || editingHighlight) return;
+  if (editingGroups) {
+    editingGroups = false;
+    updateDisplay();
+    return;
+  }
+  if (!editorForm.hidden) {
+    editorForm.hidden = true;
+    editorPasscode.value = '';
+    return;
+  }
+
+  editGroups.disabled = true;
+  try {
+    if (!editorClient) {
+      const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm');
+      editorClient = createClient(SUPABASE_URL, SUPABASE_KEY);
+    }
+    const { data: { session } } = await editorClient.auth.getSession();
+    if (session?.user.id === EDITOR_ID) {
+      await startGroupEditing();
+    } else {
+      editorForm.hidden = false;
+      editorPasscode.focus();
+    }
+  } catch (error) {
+    status.textContent = 'Teacher sign-in is unavailable. Please try again.';
+  } finally {
+    editGroups.disabled = scriptMode;
+  }
+});
+
+editorForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const submit = editorForm.querySelector('button');
+  if (submit.disabled) return;
+  submit.disabled = true;
+  try {
+    const { error } = await editorClient.auth.signInWithPassword({ email: EDITOR_EMAIL, password: editorPasscode.value });
+    if (error) throw error;
+    editorPasscode.value = '';
+    await startGroupEditing();
+  } catch (error) {
+    status.textContent = 'Teacher sign-in failed. Check the passcode and try again.';
+  } finally {
+    submit.disabled = false;
+  }
 });
 
 scriptToggle.addEventListener('click', () => {
+  if (activeRecorder || openingMicrophone || editingHighlight) return;
+  editorForm.hidden = true;
   scriptMode = !scriptMode;
   if (scriptMode) setAudioEnabled(false);
   updateDisplay();
