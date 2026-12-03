@@ -360,7 +360,7 @@
       <label for="page-list">Menu</label>
       <select id="page-list" size="8" aria-label="Choose a page">
         <option value="timeline/">Timeline</option>
-        <option value="torah/" selected>Torah Reading</option>
+        <option value="torah/" data-src="torah/?v=1.5.13" selected>Torah Reading</option>
         <option value="service">Service</option>
         <option value="https://esemmelman.github.io/Elohai-Neshama/">Elohai</option>
         <option value="torah-portion">Portion in English</option>
@@ -379,7 +379,7 @@
       <iframe
         id="page-frame"
         title="Torah Reading"
-        src="torah/"
+        src="torah/?v=1.5.13"
         loading="eager"
         allow="camera; microphone; autoplay; fullscreen; display-capture"
       ></iframe>
@@ -694,7 +694,7 @@
       } else if (isTorahPortion) {
         loadTorahPortion();
       } else {
-        pageFrame.src = selected.value;
+        pageFrame.src = selected.dataset.src || selected.value;
         pageFrame.title = selected.text;
       }
     });
