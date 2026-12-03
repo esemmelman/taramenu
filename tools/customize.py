@@ -25,7 +25,7 @@ for number in range(6, 10):
         if (number != 6 or i >= 1) and (number != 9 or i < 35)
     ]})
     if number == 8:
-        hebrew = [plain(text) for text in source['he'][:15]]
+        hebrew = [plain(text) for text in source['he'][:18]]
 
 # Transcription checked against the supplied photographs, Exodus 8:1–15.
 english8 = [
@@ -110,16 +110,16 @@ for file in ['app.js', 'index.html', 'recordings.js', 'recording.html', 'recordi
     s = s.replace('brady_torah_passage_recordings_v1', 'tara_torah_passage_recordings_v1')
     s = s.replace('aria-torah-highlights-v1', 'tara-torah-highlights-v1')
     s = s.replace('exodus-14-15-30', 'exodus-8-1-15').replace('Aria', 'Tara')
-    s = s.replace('Exodus.14.15-31', 'Exodus.8.1-15').replace('Exodus.14.${number}', 'Exodus.8.${number}')
-    s = s.replace('Exodus 14:15–31', 'Exodus 8:1–15').replace('Chapter 14, verses 15–31', 'Chapter 8, verses 1–15')
-    s = s.replace('Exodus chapter 14, verses 15 through 31', 'Exodus chapter 8, verses 1 through 15')
+    s = s.replace('Exodus.14.15-31', 'Exodus.8.1-18').replace('Exodus.14.${number}', 'Exodus.8.${number}')
+    s = s.replace('Exodus 14:15–31', 'Exodus 8:1–18').replace('Chapter 14, verses 15–31', 'Chapter 8, verses 1–18')
+    s = s.replace('Exodus chapter 14, verses 15 through 31', 'Exodus chapter 8, verses 1 through 18')
     s = s.replace('const number = index + 15;', 'const number = index + 1;')
     s = s.replace('Exodus(?:\\\\.| )14', 'Exodus(?:\\\\.| )8')
     if file == 'app.js':
         s = re.sub(r'const FALLBACK_VERSES = \[.*?\n\];', 'const FALLBACK_VERSES = ' + json.dumps(hebrew, ensure_ascii=False, indent=2) + ';', s, flags=re.S)
-        s = re.sub(r'const ALIYAH_HEADINGS = new Map\(\[.*?\n\]\);', "const ALIYAH_HEADINGS = new Map([[1, 'Aliyah 1 · 1–3'], [4, 'Aliyah 2 · 4–6'], [7, 'Aliyah 3 · 7–9'], [10, 'Aliyah 4 · 10–12'], [13, 'Aliyah 5 · 13–15']]);", s, flags=re.S)
+        s = re.sub(r'const ALIYAH_HEADINGS = new Map\(\[.*?\n\]\);', "const ALIYAH_HEADINGS = new Map([[1, 'Aliyah 1 · 1–3'], [4, 'Aliyah 2 · 4–6'], [7, 'Aliyah 3 · 7–9'], [10, 'Aliyah 4 · 10–12'], [13, 'Aliyah 5 · 13–15'], [16, 'Aliyah 6 · 16–18']]);", s, flags=re.S)
         # The cached pointed Hebrew keeps script and trope working without a network request.
-        s = s.replace("fetch('https://www.sefaria.org/api/texts/Exodus.8.1-15?context=0')", "fetch('verses.json')")
+        s = s.replace("fetch('https://www.sefaria.org/api/texts/Exodus.8.1-18?context=0')", "fetch('verses.json')")
     write('torah/' + file, s)
 write('torah/verses.json', json.dumps({'he': hebrew}, ensure_ascii=False, indent=2) + '\n')
 
